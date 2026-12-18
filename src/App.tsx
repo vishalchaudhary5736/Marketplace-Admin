@@ -9,7 +9,13 @@ import { TwoFaPrivateRoute } from "./routes/tempPrivateRoute";
 import { PublicRoute } from "./routes/PublicRoute";
 import { PrivateRoute } from "./routes/PrivateRoute";
 import { RecoveryCode } from "./pages/RecoveryCode";
-import { LogoutButton } from "./pages/Logout";
+import { AdminLayout } from "./layouts/AdminLayout";
+import { ComingSoon } from "./pages/ComingSoon";
+import { Overview } from "./pages/Overview";
+import { CustomerPage } from "./pages/Customer";
+import { SettingLayout } from "./layouts/SettingLayout";
+import { GeneralSettingPage } from "./pages/Settings/GeneralSettings";
+import { SecuritySettingPage } from "./pages/Settings/SecuritySetting";
 
 function App() {
   return (
@@ -26,7 +32,17 @@ function App() {
         </Route>
         <Route element={<PrivateRoute />}>
           <Route path="/recovery-code" element={<RecoveryCode />} />
-          <Route path="/dashboard" element={<LogoutButton />} />
+          <Route element={<AdminLayout />}>
+            <Route path="/dashboard" element={<Overview />} />
+            <Route path="/orders" element={<ComingSoon title="Orders" />} />
+            <Route path="/vendors" element={<ComingSoon title="Vendors" />} />
+            <Route path="/customers" element={<CustomerPage />} />
+            <Route path="/settings" element={<SettingLayout />}>
+              <Route index element={<Navigate to="general" replace />} />
+              <Route path="general" element={<GeneralSettingPage />} />
+              <Route path="security" element={<SecuritySettingPage />} />
+            </Route>
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

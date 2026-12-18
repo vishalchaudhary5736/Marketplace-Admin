@@ -19,14 +19,6 @@ export const LogoutButton = () => {
     }
   };
   return (
-    <>
-      <div className="min-h-screen flex justify-center items-center">
-        <div className="w-125">
-          <Button onClick={handleClick}>
-            {isLoading ? "Logout..." : "Logout"}
-          </Button>
-        </div>
-      </div>
-    </>
+    <Button onClick={handleClick}>{isLoading ? "Logout..." : "Logout"}</Button>
   );
 };

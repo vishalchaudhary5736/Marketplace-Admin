@@ -1,1 +1,20 @@
-@import "tailwindcss"
+@import "tailwindcss";
+
+@theme {
+  --color-page: #111215;
+  --color-sidebar: #16171b;
+  --color-card: #1a1b20;
+  --color-card-hover: #22242a;
+  --color-line: #2a2c33;        /* borders */
+  --color-fg: #e8e9ec;          /* main text */
+  --color-muted: #8b8e98;       /* secondary text */
+  --color-accent: #5b7cfa;      /* active bar, badges */
+  --color-accent-soft: #2e3a5c; /* inactive bars */
+  --color-success: #3fb950;
+  --color-danger: #f85149;
+  --color-warning: #d4a72c;
+}
+
+body {
+  @apply bg-page text-fg antialiased;
+}

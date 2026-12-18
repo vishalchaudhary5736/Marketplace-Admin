@@ -41,7 +41,9 @@ export function LoginPage() {
       navigate(getNavigationScreen(apiResponse.data.nextStep));
     } catch (error: any) {
       console.log("Login Error=>", error);
-      toast.error(error?.data?.message ?? error?.message ?? "Something went wrong");
+      toast.error(
+        error?.data?.message ?? error?.message ?? "Something went wrong",
+      );
     }
   };
 
@@ -90,7 +92,7 @@ export function LoginPage() {
               {...register("password")}
               error={errors.password?.message}
             />
-            <Button type="submit">
+            <Button className="cursor-pointer" type="submit">
               {isSubmitting || isLoading ? "Loging...." : "Continue"}
             </Button>
           </form>

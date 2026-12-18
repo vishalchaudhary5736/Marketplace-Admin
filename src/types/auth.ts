@@ -45,6 +45,7 @@ export type TwoFaSetupResponse = {
     qrCode: string;
     otpauthUrl: string;
     manualEntryKey: string;
+    expiresIn: number;
   };
 };
 
@@ -81,3 +82,11 @@ export type TwoFaResetResponse = {
   success: boolean;
   message: string;
 };
+
+export type tabItems = {
+  key: string;
+  label: string;
+  value: number | null;
+};
+
+export type tab = tabItems[];

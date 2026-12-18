@@ -10,7 +10,9 @@ import { useEffect, useRef, useState } from "react";
 import type { TwoFaSetupResponse } from "../types/auth";
 import { NAVIGATION_SCREENS } from "../utils/NavigationScreens";
 import { useDispatch } from "react-redux";
-import { setCredentials } from "../app/authSlice";
+import { removeCredentials, setCredentials } from "../app/authSlice";
+import toast from "react-hot-toast";
+import { Qrcode } from "../components/TwoFaAuth/Qrcode";
 
 export function TwoFaSetup() {
   const dispatch = useDispatch();
@@ -27,6 +29,10 @@ export function TwoFaSetup() {
     null,
   );
   const setupCalled = useRef(false);
+
+  async function handleCancelSetup() {
+    dispatch(removeCredentials());
+  }
 
   const handleChange = (index: number, value: string) => {
     if (!/^\d?$/.test(value)) return;
@@ -100,11 +106,12 @@ export function TwoFaSetup() {
         replace: true,
         state: { recoveryCodes: res.data.recoveryCodes.codes },
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Confirm 2FA setup failed", error);
       // wrong code → show an error, clear the boxes
       setDigits(Array(6).fill(""));
       inputRefs.current[0]?.focus();
+      toast.error(error?.data?.message);
     }
   };
 
@@ -123,7 +130,7 @@ export function TwoFaSetup() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-5.5 p-8 bg-[#181B20] rounded-xl border border-[#2A2F36]">
+        <div className="flex flex-col gap-5.5 p-8 bg-[#181B20] rounded-xl border border-[#2A2F36] ">
           <div className="flex flex-col gap-1.5">
             <span className="text-[#9DB8F5] font-semibold text-[20px]">
               FIRST SIGN-IN
@@ -167,12 +174,12 @@ export function TwoFaSetup() {
               </div>
             </div>
             <div className="flex flex-col gap-2.5 ">
-              <span className="text-[14px] underline-[1.5] text-[#C9CFD6]">
+              <span className="text-[14px] underline-[1.5] text-[#C9CFD6] ">
                 Scan this QR code with the app. Can't scan it? Enter this key
                 instead:
               </span>
-              <div className="flex item-center gap-2">
-                <span className="py-2 px-3 border border-[#343A42] rounded-md bg-[#0F1114] text-[18px] tracking-[0.08em] text-[#E7EAEE]">
+              <div className="flex item-center gap-2 min-w-0">
+                <span className="flex-1 min-w-0  break-all py-2 px-3 border border-[#343A42] rounded-md bg-[#0F1114] text-[18px] tracking-[0.08em] text-[#E7EAEE]">
                   {setupData?.manualEntryKey ?? "••••••••"}
                 </span>
                 <button
@@ -229,6 +236,7 @@ export function TwoFaSetup() {
 
           <Link
             to={NAVIGATION_SCREENS.LOGIN_SCREEN}
+            onClick={() => handleCancelSetup()}
             className="text-center underline text-[#C3D4FA] text-[16px]"
           >
             Cancel and finish setup

@@ -37,6 +37,23 @@ const authSlice = createSlice({
       state.user = action.payload.user;
       state.accessToken = action.payload.accessToken;
     },
+
+    setAccessToken: (state, action: PayloadAction<{ accessToken: string }>) => {
+      state.accessToken = action.payload.accessToken;
+    },
+    setUserDetail: (
+      state,
+      action: PayloadAction<{ user: Partial<User>; accessToken?: string }>,
+    ) => {
+      if (state.user) {
+        state.user = {
+          ...state.user,
+          ...action.payload.user,
+        };
+      }
+      if (action.payload.accessToken)
+        state.accessToken = action.payload.accessToken;
+    },
     removeCredentials: (state) => {
       state.accessToken = null;
       state.user = null;
@@ -46,6 +63,11 @@ const authSlice = createSlice({
   },
 });
 
-export const { setCredentials, removeCredentials, setTempAuth } =
-  authSlice.actions;
+export const {
+  setCredentials,
+  removeCredentials,
+  setAccessToken,
+  setUserDetail,
+  setTempAuth,
+} = authSlice.actions;
 export default authSlice.reducer;

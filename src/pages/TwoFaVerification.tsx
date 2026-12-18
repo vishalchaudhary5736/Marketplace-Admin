@@ -139,7 +139,10 @@ export function TwoFaVerification() {
               </div>
             </div>
 
-            <Button type="submit">
+            <Button
+              disabled={digits.join("").length !== 6 || isLoading}
+              type="submit"
+            >
               {isLoading ? "Verifying...." : "Verify and sign in"}
             </Button>
           </form>
