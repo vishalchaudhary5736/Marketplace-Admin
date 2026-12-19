@@ -24,6 +24,22 @@ export type User = {
   recoveryCodes?: string[];
 };
 
+export type customer = {
+  id: string;
+  firstName: string;
+  lastName?: string;
+  avatarUrl?: string;
+  email: string;
+  countryCode: string;
+  mobileNumber: string;
+  totalOrders?: string;
+  totalSpent?: string;
+  lastOrder?: string;
+  createdAt: string;
+  status: string;
+  isOnline: boolean;
+};
+
 export type LoginPayload = {
   email: string;
   password: string;

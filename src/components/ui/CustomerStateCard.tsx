@@ -1,6 +1,6 @@
 type Props = {
   label: string;
-  value: number;
+  value: number | string;
   trend?: "up" | "down";
   note?: string; // "vs previous period"
 };
