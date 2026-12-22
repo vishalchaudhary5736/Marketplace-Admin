@@ -1,3 +1,5 @@
+import { CustomerStatus } from "../types/dashboard";
+
 export const customerFilters = [
   {
     key: "joined",
@@ -25,6 +27,13 @@ export const sortOptions = [
   { value: "spent_desc", label: "Total spent: high to low" },
   { value: "orders_desc", label: "Most orders" },
   { value: "last_active", label: "Last active" },
+];
+
+export const STATUS = [
+  { value: CustomerStatus.ACTIVE, label: "Active" },
+  { value: CustomerStatus.INACTIVE, label: "Inactive" },
+  { value: CustomerStatus.BLOCKED, label: "Blocked" },
+  { value: CustomerStatus.DELETED, label: "Deleted" },
 ];
 
 export const SecuritySetting = {

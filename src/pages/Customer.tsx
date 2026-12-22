@@ -1,70 +1,35 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Avatar } from "../components/ui/Avatar";
 import { CustomerStatCard } from "../components/ui/CustomerStateCard";
+import { formatINR, formatNumber } from "../utils/format";
+import {
+  useCustomersQuery,
+  useUpdateStatusMutation,
+} from "../services/dashboardApi";
+import { formatDate, getS3Url } from "../utils/commonFunction";
 import { SearchInput } from "../components/ui/SearchInput";
 import { FilterSelect } from "../components/ui/FilterSelect";
-import { tabData } from "../mocks/dashboard";
-import { customerFilters, sortOptions } from "../constants/customerFilters";
-import { useDebounce } from "../hooks/useDebounce";
-import { formatINR, formatNumber } from "../utils/format";
-import { useCustomersQuery } from "../services/dashboardApi";
-import { formatDate, getS3Url } from "../utils/commonFunction";
+import { STATUS } from "../constants/customerFilters";
+import type { CustomerStatus } from "../types/dashboard";
+import { TrashOff, UserRoundCheck } from "lucide-react";
+import toast from "react-hot-toast";
 
 export const CustomerPage = () => {
   const [pageNo, setPageNo] = useState<number>(1);
   const [pageLimit] = useState<number>(10);
-
-  const [params, setParams] = useSearchParams();
-
-  const getParam = (key: string, fallback = "") => params.get(key) ?? fallback;
-
-  const setParam = (key: string, value: string) => {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-
-      if (value) {
-        next.set(key, value);
-      } else {
-        next.delete(key);
-      }
-
-      next.delete("page");
-
-      return next;
-    });
-
-    setPageNo(1);
-  };
-
-  const activeTab = getParam("tab", "ACTIVE");
-
-  // Search
-  const [search, setSearch] = useState(getParam("q"));
-  const debouncedSearch = useDebounce(search);
+  const [search, setSearch] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
+  const [status, setStatus] = useState<CustomerStatus | "">("");
 
   useEffect(() => {
-    if (debouncedSearch === (params.get("q") ?? "")) {
-      return;
-    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPageNo(1);
+    }, 500);
 
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-
-      if (debouncedSearch) {
-        next.set("q", debouncedSearch);
-      } else {
-        next.delete("q");
-      }
-
-      next.delete("page");
-
-      return next;
-    });
-
-    setPageNo(1);
-  }, [debouncedSearch, params, setParams]);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Customer API
   const {
@@ -76,77 +41,47 @@ export const CustomerPage = () => {
   } = useCustomersQuery({
     pageNo,
     pageLimit,
+    search: debouncedSearch,
+    filters: {
+      status: status || undefined,
+    },
   });
+
+  const [updateStatus, { isLoading: IsUpdateStatusLoading }] =
+    useUpdateStatusMutation();
 
   // Customer data
   const customers = (customerData?.data?.customerList ?? []).filter(
     (customer): customer is NonNullable<typeof customer> => customer != null,
   );
 
-  const customerCount = Number(customerData?.data?.customerCount ?? 0);
+  async function handleUpdateStatus(data: { userId: string; status: string }) {
+    try {
+      console.log("status:", data.userId);
+      console.log("status:", data.status);
+      const response = await updateStatus(data).unwrap();
+      toast.success(response.message);
+    } catch (error: any) {
+      console.log("Login Error=>", error);
+      toast.error(
+        error?.data?.message ?? error?.message ?? "Something went wrong",
+      );
+    }
+  }
 
+  const customerCount = Number(customerData?.data?.customerCount ?? 0);
   const analytics = customerData?.data?.analytics;
 
   // Account analytics
   const totalCustomer = Number(analytics?.totalCustomer ?? 0);
-
   const activeCustomer = Number(analytics?.activeCustomer ?? 0);
-
   const deactivatedCustomer = Number(analytics?.deactivatedCustomer ?? 0);
-
   const blockedCustomer = Number(analytics?.blockedCustomer ?? 0);
 
   // Pagination
   const totalPages = Math.ceil(customerCount / pageLimit);
-
   const startIndex = customerCount === 0 ? 0 : (pageNo - 1) * pageLimit + 1;
-
   const endIndex = Math.min(pageNo * pageLimit, customerCount);
-
-  // Customer selection
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-
-  const allSelected =
-    customers.length > 0 &&
-    customers.every((customer) => selectedIds.has(customer.id));
-
-  const someSelected =
-    customers.some((customer) => selectedIds.has(customer.id)) && !allSelected;
-
-  const toggleAll = () => {
-    setSelectedIds(
-      allSelected
-        ? new Set<string>()
-        : new Set(customers.map((customer) => customer.id)),
-    );
-  };
-
-  const toggleOne = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    setSelectedIds(new Set());
-  }, [pageNo, pageLimit, activeTab, debouncedSearch]);
-
-  // Dynamic tab counts
-  const tabCounts: Record<string, number> = {
-    ALL: totalCustomer,
-    ACTIVE: activeCustomer,
-    INACTIVE: deactivatedCustomer,
-    DEACTIVATED: deactivatedCustomer,
-    BLOCKED: blockedCustomer,
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -191,60 +126,23 @@ export const CustomerPage = () => {
         />
       </div>
 
-      {/* Customer status tabs */}
-      <div className="flex justify-start gap-6 border-b border-b-[#2A2F36] text-[14px]">
-        {tabData.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setParam("tab", item.key)}
-            className={`-mb-px flex cursor-pointer gap-1.5 border-b-2 pb-3 font-semibold ${
-              activeTab === item.key
-                ? "border-[#9DB8F5] text-white"
-                : "border-transparent text-muted hover:text-fg"
-            }`}
-          >
-            {item.label}
-
-            {tabCounts[item.key] !== undefined && (
-              <span className="font-normal text-[#A3ABB6]">
-                {formatNumber(tabCounts[item.key])}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Search and filters */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex items-center justify-between">
+        {" "}
         <SearchInput
           value={search}
+          placeholder="Name, email, or phone"
           onChange={setSearch}
-          placeholder="Name, email, phone or order ID"
         />
-
-        {customerFilters.map((filter) => (
+        <div>
           <FilterSelect
-            key={filter.key}
-            label={filter.label}
-            value={getParam(filter.key)}
-            options={[...filter.options]}
-            onChange={(value) => setParam(filter.key, value)}
+            label="Filters customer by status"
+            value={status}
+            onChange={setStatus}
+            options={STATUS}
           />
-        ))}
-
-        <FilterSelect
-          label="Sort"
-          value={getParam("sort", "newest")}
-          options={sortOptions}
-          onChange={(value) =>
-            setParam("sort", value === "newest" ? "" : value)
-          }
-          className="ml-auto"
-        />
+        </div>
       </div>
 
-      {/* Loading and error states */}
       {isLoading ? (
         <div className="flex min-h-40 items-center justify-center">
           <p className="text-muted">Loading customer data...</p>
@@ -269,22 +167,6 @@ export const CustomerPage = () => {
             {/* Table header */}
             <thead className="border-b border-line text-[12px] text-[#A3ABB6]">
               <tr>
-                <th className="w-10 px-4 py-3">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all customers"
-                    className="cursor-pointer align-middle accent-accent"
-                    checked={allSelected}
-                    disabled={customers.length === 0}
-                    ref={(element) => {
-                      if (element) {
-                        element.indeterminate = someSelected;
-                      }
-                    }}
-                    onChange={toggleAll}
-                  />
-                </th>
-
                 <th className="px-3 py-3 font-medium">Customer</th>
 
                 <th className="px-3 py-3 font-medium">Country code</th>
@@ -304,6 +186,8 @@ export const CustomerPage = () => {
                 <th className="px-3 py-3 font-medium">Joined</th>
 
                 <th className="px-3 py-3 font-medium">Status</th>
+
+                <th className="px-3 py-3 font-medium text-center">Action</th>
               </tr>
             </thead>
 
@@ -319,21 +203,8 @@ export const CustomerPage = () => {
                 customers.map((customer) => (
                   <tr
                     key={customer.id}
-                    className={`whitespace-nowrap border-b border-line last:border-0 hover:bg-card-hover ${
-                      selectedIds.has(customer.id) ? "bg-card-hover" : ""
-                    }`}
+                    className={`whitespace-nowrap border-b border-line last:border-0 hover:bg-card-hover `}
                   >
-                    {/* Selection */}
-                    <td className="px-4 py-3">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select customer ${customer.email}`}
-                        className="cursor-pointer align-middle accent-accent"
-                        checked={selectedIds.has(customer.id)}
-                        onChange={() => toggleOne(customer.id)}
-                      />
-                    </td>
-
                     {/* Customer details */}
                     <td className="px-3 py-3 text-muted">
                       <div className="flex items-center gap-3">
@@ -418,6 +289,47 @@ export const CustomerPage = () => {
                         {customer.status ?? "Unknown"}
                       </span>
                     </td>
+                    {customer.status === "ACTIVE" ? (
+                      <td className="px-3 py-3 w-25">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateStatus({
+                              userId: customer.id,
+                              status: "BLOCKED",
+                            })
+                          }
+                          className="border border-accent-soft py-2 px-3 rounded-lg flex items-center justify-center gap-2 cursor-pointer hover:text-success hover:border-success"
+                        >
+                          <TrashOff width={14} height={14} />
+                          <span>
+                            {IsUpdateStatusLoading
+                              ? "Deactivating account..."
+                              : "Deactivate account"}{" "}
+                          </span>
+                        </button>
+                      </td>
+                    ) : (
+                      <td className="px-3 py-3 w-25">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateStatus({
+                              userId: customer.id,
+                              status: "ACTIVE",
+                            })
+                          }
+                          className="border border-accent-soft py-2 px-3 rounded-lg flex items-center justify-center gap-2 cursor-pointer hover:text-success hover:border-success"
+                        >
+                          <UserRoundCheck width={14} height={14} />
+                          <span>
+                            {IsUpdateStatusLoading
+                              ? "Activating account..."
+                              : "Activate account"}{" "}
+                          </span>
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}

@@ -1,13 +1,37 @@
 import type { customer } from "./auth";
 
+export const CustomerStatus = {
+  ACTIVE: "ACTIVE",
+  INACTIVE: "INACTIVE",
+  BLOCKED: "BLOCKED",
+  DELETED: "DELETED",
+} as const;
+
+export type CustomerStatus =
+  (typeof CustomerStatus)[keyof typeof CustomerStatus];
+
+export type Orders = "desc" | "asc";
+
+export interface customerFilters {
+  status?: CustomerStatus;
+  isEmailVerified?: boolean;
+}
+
 export interface customerPayload {
   pageNo: number;
   pageLimit: number;
   search?: string;
-  filters?: {
-    orderField?: string;
-    orderValue?: string;
-  };
+  filters: customerFilters;
+}
+
+export interface updateStatusResponse {
+  success: string;
+  message: string;
+}
+
+export interface updateStatusPayload {
+  status: string;
+  userId: string;
 }
 
 export interface customerResponse {

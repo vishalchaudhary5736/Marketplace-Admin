@@ -17,6 +17,7 @@ export const SearchInput = ({
       type="search"
       aria-label={placeholder}
       value={value}
+      maxLength={40}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       className="min-w-0 grow bg-transparent text-[13px] text-fg outline-none placeholder:text-muted"
