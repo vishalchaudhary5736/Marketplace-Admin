@@ -26,6 +26,19 @@ export function formatDate(iso?: string) {
   });
 }
 
+export function capitalizeFirstLetter(key: string) {
+  return key.charAt(0).toUpperCase() + key.slice(1).toLowerCase();
+}
+
+export function getFormattedYear(key: string) {
+  return new Date(key).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function getS3Url(key?: string | null) {
   if (!key) return "";
   if (key.startsWith("http")) return key;
@@ -45,3 +58,61 @@ export function formatRemainingTTL(expiresAt: number): string {
 
   return `${minutes} minutes ${seconds} seconds`;
 }
+
+export function extractMonthYear(date: string) {
+  const formattedDate = new Date(date);
+  return formattedDate.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export const formatLastSeen = (
+  value: string | Date | null | undefined,
+): string => {
+  if (!value) return "Never active";
+
+  const date = new Date(value);
+  const now = new Date();
+
+  if (Number.isNaN(date.getTime())) return "Unknown";
+
+  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  const diffInMinutes = Math.floor(diffInSeconds / 60);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const time = date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  if (diffInSeconds < 60) {
+    return "Last seen just now";
+  }
+
+  if (diffInMinutes < 60) {
+    return `Last seen ${diffInMinutes} min ago`;
+  }
+
+  if (date >= today) {
+    return `Last seen today at ${time}`;
+  }
+
+  if (date >= yesterday) {
+    return `Last seen yesterday at ${time}`;
+  }
+
+  return `Last seen ${date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })} at ${time}`;
+};

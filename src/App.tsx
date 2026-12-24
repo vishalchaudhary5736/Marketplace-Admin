@@ -16,6 +16,7 @@ import { CustomerPage } from "./pages/Customer";
 import { SettingLayout } from "./layouts/SettingLayout";
 import { GeneralSettingPage } from "./pages/Settings/GeneralSettings";
 import { SecuritySettingPage } from "./pages/Settings/SecuritySetting";
+import { CustomerDetailPage } from "./pages/CustomerDetail";
 
 function App() {
   return (
@@ -36,7 +37,10 @@ function App() {
             <Route path="/dashboard" element={<Overview />} />
             <Route path="/orders" element={<ComingSoon title="Orders" />} />
             <Route path="/vendors" element={<ComingSoon title="Vendors" />} />
-            <Route path="/customers" element={<CustomerPage />} />
+            <Route path="/customers">
+              <Route index element={<CustomerPage />} />
+              <Route path=":id" element={<CustomerDetailPage />} />
+            </Route>
             <Route path="/settings" element={<SettingLayout />}>
               <Route index element={<Navigate to="general" replace />} />
               <Route path="general" element={<GeneralSettingPage />} />

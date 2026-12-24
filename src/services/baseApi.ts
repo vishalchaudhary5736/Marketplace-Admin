@@ -41,6 +41,6 @@ const baseQueryWithAuth: BaseQueryFn<
 export const baseApi = createApi({
   reducerPath: "authApi",
   baseQuery: baseQueryWithAuth,
-  tagTypes: ["Admin", "CustomerList"],
+  tagTypes: ["Admin", "CustomerList", "Customer"],
   endpoints: () => ({}),
 });

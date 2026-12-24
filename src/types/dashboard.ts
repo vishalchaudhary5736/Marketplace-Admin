@@ -1,4 +1,4 @@
-import type { customer } from "./auth";
+import type { customer, User, UserAddress } from "./auth";
 
 export const CustomerStatus = {
   ACTIVE: "ACTIVE",
@@ -27,6 +27,14 @@ export interface customerPayload {
 export interface updateStatusResponse {
   success: string;
   message: string;
+}
+
+export interface customerDetailResponse {
+  success: string;
+  data: {
+    customer: User;
+    addresses: UserAddress[];
+  };
 }
 
 export interface updateStatusPayload {

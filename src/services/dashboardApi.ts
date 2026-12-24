@@ -1,4 +1,5 @@
 import type {
+  customerDetailResponse,
   customerPayload,
   customerResponse,
   updateStatusPayload,
@@ -35,9 +36,33 @@ export const dashboardApi = baseApi.injectEndpoints({
         params: params,
       }),
       invalidatesTags: (result, error) =>
-        !error && result?.success ? ["CustomerList"] : [],
+        !error && result?.success ? ["CustomerList", "Customer"] : [],
+    }),
+
+    customerDetails: builder.query<customerDetailResponse, { id: string }>({
+      query: (params) => ({
+        url: `admin/dashboard/customer/${params.id}`,
+        method: "GET",
+      }),
+      providesTags: ["Customer"],
+    }),
+
+    customerSignOut: builder.mutation<
+      { success: boolean; message: string },
+      { id: string }
+    >({
+      query: (body) => ({
+        url: "admin/dashboard/customer/sign-out",
+        method: "POST",
+        body,
+      }),
     }),
   }),
 });
 
-export const { useCustomersQuery, useUpdateStatusMutation } = dashboardApi;
+export const {
+  useCustomersQuery,
+  useUpdateStatusMutation,
+  useCustomerDetailsQuery,
+  useCustomerSignOutMutation,
+} = dashboardApi;

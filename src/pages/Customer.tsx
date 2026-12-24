@@ -14,8 +14,10 @@ import { STATUS } from "../constants/customerFilters";
 import type { CustomerStatus } from "../types/dashboard";
 import { TrashOff, UserRoundCheck } from "lucide-react";
 import toast from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 
 export const CustomerPage = () => {
+  const navigate = useNavigate();
   const [pageNo, setPageNo] = useState<number>(1);
   const [pageLimit] = useState<number>(10);
   const [search, setSearch] = useState<string>("");
@@ -82,6 +84,10 @@ export const CustomerPage = () => {
   const totalPages = Math.ceil(customerCount / pageLimit);
   const startIndex = customerCount === 0 ? 0 : (pageNo - 1) * pageLimit + 1;
   const endIndex = Math.min(pageNo * pageLimit, customerCount);
+
+  const handleCustomerclick = (customerId: string) => {
+    navigate(`/customers/${customerId}`);
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -203,6 +209,7 @@ export const CustomerPage = () => {
                 customers.map((customer) => (
                   <tr
                     key={customer.id}
+                    onClick={() => handleCustomerclick(customer.id)}
                     className={`whitespace-nowrap border-b border-line last:border-0 hover:bg-card-hover `}
                   >
                     {/* Customer details */}
