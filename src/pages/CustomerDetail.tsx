@@ -6,23 +6,38 @@ import {
   ShieldOff,
   IndianRupee,
   type LucideIcon,
+  Monitor,
+  Dot,
+  CircleCheck,
+  Languages,
+  Globe,
+  Calendar,
+  Clock,
+  LogOut,
+  Smartphone,
+  Tablet,
+  Copy,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import {
   useCustomerDetailsQuery,
   useCustomerSignOutMutation,
+  useRevokeCustomerSessionMutation,
   useUpdateStatusMutation,
 } from "../services/dashboardApi";
 import { skipToken } from "@reduxjs/toolkit/query";
 import {
   capitalizeFirstLetter,
   extractMonthYear,
+  formatDate,
   formatLastSeen,
   getFormattedYear,
+  getLocalTime,
   getS3Url,
 } from "../utils/commonFunction";
 import type { UserAddress } from "../types/auth";
 import toast from "react-hot-toast";
+import type { UserSessionType } from "../types/dashboard";
 
 type CustomerAnalyticsKeyType =
   | "totalSpent"
@@ -148,6 +163,9 @@ export function CustomerDetailPage() {
   const [updateStatus, { isLoading: IsUpdateStatusLoading }] =
     useUpdateStatusMutation();
 
+  const [revokeCustomerSession, { isLoading: isRevokeLoading }] =
+    useRevokeCustomerSessionMutation();
+
   if (!id) {
     return <div>Invalid customer id.</div>;
   }
@@ -164,6 +182,23 @@ export function CustomerDetailPage() {
     try {
       if (!id) return console.error("Customer Id is required");
       const response = await customerSignOut({ id }).unwrap();
+      toast.success(response.message);
+    } catch (error: any) {
+      console.log("Login Error=>", error);
+      toast.error(
+        error?.data?.message ?? error?.message ?? "Something went wrong",
+      );
+    }
+  }
+
+  async function handleRevokeSession(sessionId: string) {
+    try {
+      if (!id) return console.error("Customer Id is required");
+      if (!sessionId) return console.error("Session Id is required");
+      const response = await revokeCustomerSession({
+        userId: id,
+        sessionId: sessionId,
+      }).unwrap();
       toast.success(response.message);
     } catch (error: any) {
       console.log("Login Error=>", error);
@@ -192,6 +227,7 @@ export function CustomerDetailPage() {
     ? `${customer.firstName} ${customer.lastName}`
     : customer?.firstName;
   const addresses = customerDetails?.data.addresses;
+  const activeSessions = customerDetails?.data.activeSession;
   return (
     <>
       {" "}
@@ -359,6 +395,140 @@ export function CustomerDetailPage() {
                 <tfoot></tfoot>
               </table>
             </Card>
+            <Card title="Active sessions" className="text-2xl">
+              <div className="flex flex-col gap-6">
+                {activeSessions && activeSessions.length > 0 ? (
+                  activeSessions.map((item: UserSessionType) => (
+                    <div className="flex flex-col gap-4 rounded-xl border border-line p-4 transition-colors hover:bg-white/2">
+                      {/* Header */}
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-blue-500/10 text-blue-400">
+                            {item.deviceType === "mobile" ? (
+                              <Smartphone className="h-5 w-5" />
+                            ) : item.deviceType === "tablet" ? (
+                              <Tablet className="h-5 w-5" />
+                            ) : (
+                              <Monitor className="h-5 w-5" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0">
+                            <h3 className="truncate text-sm font-semibold">
+                              {item.platform || "Unknown browser"} on{" "}
+                              {item.os || "Unknown OS"}
+                            </h3>
+
+                            <p className="mt-1 text-xs capitalize text-[#A3ABB6]">
+                              {item.deviceType || "Desktop"}
+                              {item.platformVersion && (
+                                <> · Version {item.platformVersion}</>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Status */}
+                        <div
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                            item.status === "ACTIVE"
+                              ? "bg-green-500/10 text-green-400"
+                              : "bg-gray-500/10 text-gray-400"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              item.status === "ACTIVE"
+                                ? "bg-green-400"
+                                : "bg-gray-400"
+                            }`}
+                          />
+
+                          {item.status === "ACTIVE" ? "Active" : "Inactive"}
+                        </div>
+                      </div>
+
+                      {/* Session information */}
+                      <div className="grid grid-cols-1 gap-4 rounded-lg bg-white/2.5 p-3 sm:grid-cols-2">
+                        <div className="flex items-start gap-2.5">
+                          <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[#A3ABB6]" />
+
+                          <div className="space-y-1">
+                            <p className="text-xs text-[#A3ABB6]">Language</p>
+
+                            <p className="text-sm font-medium">
+                              {item.language}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2.5">
+                          <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#A3ABB6]" />
+
+                          <div className="space-y-1">
+                            <p className="text-xs text-[#A3ABB6]">
+                              Signed in at
+                            </p>
+
+                            <p className="text-sm font-medium">
+                              {formatDate(item.createdAt)}
+                              <span className="mx-1.5 text-[#A3ABB6]">·</span>
+                              {getLocalTime(item.createdAt, true)}
+                            </p>
+                          </div>
+                        </div>
+
+                        {item.status !== "ACTIVE" && item.inactiveAt && (
+                          <div className="flex items-start gap-2.5">
+                            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#A3ABB6]" />
+
+                            <div className="space-y-1">
+                              <p className="text-xs text-[#A3ABB6]">
+                                Signed out at
+                              </p>
+
+                              <p className="text-sm font-medium">
+                                {formatDate(item.inactiveAt)}
+                                {" · "}
+                                {getLocalTime(item.inactiveAt, true)}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Footer */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-xs text-[#A3ABB6]">Session ID</p>
+
+                          <div className="flex items-center gap-2">
+                            <p className="break-all font-mono text-xs text-[#A3ABB6]">
+                              {item.sessionId}
+                            </p>
+                          </div>
+                        </div>
+
+                        {item.status === "ACTIVE" && (
+                          <button
+                            type="button"
+                            onClick={() => handleRevokeSession(item.sessionId)}
+                            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-500/15 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-400 transition-colors hover:border-red-500/30 hover:bg-red-500/20"
+                          >
+                            <LogOut className="h-3.5 w-3.5" />
+                            Revoke session
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="w-full text-center text-lg">
+                    No active session
+                  </p>
+                )}
+              </div>
+            </Card>
             <div className="py-8 px-6 border border-line rounded-lg bg-card">
               <h1 className="text-2xl font-semibold">Activity</h1>
               <div className="mt-4 flex flex-col gap-3">
@@ -451,8 +621,9 @@ export function CustomerDetailPage() {
                       Online status
                     </span>
                     <span
-                      className={`rounded-2xl  text-sm px-4 py-1 ${customer?.isOnline ? "bg-success" : "bg-red-500/10 text-red-500"}`}
+                      className={`rounded-2xl inline-flex items-center justify-center text-sm px-2 py-1 ${customer?.isOnline ? "bg-success" : "bg-red-500/10 text-red-500"}`}
                     >
+                      <Dot />
                       {customer?.isOnline ? "Online" : "Offline"}
                     </span>
                   </div>

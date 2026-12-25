@@ -26,6 +26,16 @@ export function formatDate(iso?: string) {
   });
 }
 
+export function getLocalTime(date: string, timezone: boolean = false): string {
+  return new Date(date).toLocaleTimeString("en-US", {
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    ...(timezone ? { timeZoneName: "short" } : {}),
+  });
+}
+
 export function capitalizeFirstLetter(key: string) {
   return key.charAt(0).toUpperCase() + key.slice(1).toLowerCase();
 }

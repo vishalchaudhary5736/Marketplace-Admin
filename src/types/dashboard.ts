@@ -1,3 +1,4 @@
+import { string } from "zod";
 import type { customer, User, UserAddress } from "./auth";
 
 export const CustomerStatus = {
@@ -34,6 +35,7 @@ export interface customerDetailResponse {
   data: {
     customer: User;
     addresses: UserAddress[];
+    activeSession: UserSessionType[] | [];
   };
 }
 
@@ -58,4 +60,28 @@ export interface AccountAnalytics {
   activeCustomer: number;
   deactivatedCustomer: number;
   blockedCustomer: number;
+}
+
+export const SessionStatus = {
+  ACTIVE: "ACTIVE",
+  INACTIVE: "INACTIVE",
+} as const;
+
+export type SessionStatus = (typeof SessionStatus)[keyof typeof SessionStatus];
+
+export interface UserSessionType {
+  id: string;
+  sessionId: string;
+  userId: string;
+  userAgent?: string;
+  platform?: string;
+  language?: string;
+  status: SessionStatus;
+  createdAt: string;
+  inactiveAt: string;
+  os?: string;
+  platformVersion?: string;
+  osVersion: string | null;
+  deviceType: string | null;
+  deviceModel: string | null;
 }

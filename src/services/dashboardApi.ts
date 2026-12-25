@@ -57,6 +57,17 @@ export const dashboardApi = baseApi.injectEndpoints({
         body,
       }),
     }),
+    revokeCustomerSession: builder.mutation<
+      { success: boolean; message: string },
+      { userId: string; sessionId: string }
+    >({
+      query: (body) => ({
+        url: "admin/dashboard/customer/revoke-session",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Customer"],
+    }),
   }),
 });
 
@@ -65,4 +76,5 @@ export const {
   useUpdateStatusMutation,
   useCustomerDetailsQuery,
   useCustomerSignOutMutation,
+  useRevokeCustomerSessionMutation,
 } = dashboardApi;
