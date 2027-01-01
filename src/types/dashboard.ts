@@ -36,6 +36,15 @@ export interface customerDetailResponse {
     customer: User;
     addresses: UserAddress[];
     activeSession: UserSessionType[] | [];
+    callHistory: CallHistory[] | [];
+    pagination: {
+      pageNo: number;
+      pageLimit: number;
+      totalRecords: number;
+      totalPages: number;
+      hasNextPage: boolean;
+      hasPreviousPage: boolean;
+    };
   };
 }
 
@@ -85,3 +94,93 @@ export interface UserSessionType {
   deviceType: string | null;
   deviceModel: string | null;
 }
+
+export const CallStatus = {
+  RINGING: "RINGING", //Caller initiates a call and waits for the receiver.
+  ACCEPTED: "ACCEPTED", //Receiver accepts the incoming call, but media connection is not yet established.
+  CONNECTED: "CONNECTED", //Both participants have established the Agora media connection.
+  REJECTED: "REJECTED", //Receiver explicitly declines the incoming call.
+  MISSED: "MISSED", //Receiver does not answer within the ringing timeout.
+  CANCELLED: "CANCELLED", //Caller cancels before the receiver accepts.
+  ENDED: "ENDED", //Either participant ends an accepted or connected call.
+  BUSY: "BUSY", //Receiver is already involved in another call.
+  FAILED: "FAILED", //Call cannot be established or continued due to a technical failure.
+} as const;
+
+export type CallStatus = (typeof CallStatus)[keyof typeof CallStatus];
+
+export interface RemoteUser {
+  uid: string | number;
+  hasAudio: boolean;
+  hasVideo: boolean;
+}
+
+export interface CallDetail {
+  remoteUser: number;
+  totalUser: number;
+  users: RemoteUser[];
+  isConnected: boolean;
+}
+
+export type CallType = "AUDIO" | "VIDEO";
+export type CallParticipantRole = "CALLER" | "RECEIVER";
+export type CallParticipantStatus =
+  | "RINGING"
+  | "ACCEPTED"
+  | "JOINED"
+  | "LEFT"
+  | "REJECTED"
+  | "MISSED"
+  | "CANCELLED"
+  | "BUSY"
+  | "FAILED"
+  | "ENDED";
+
+export const CallStatusLable = {
+  RINGING: "Ringing", //Caller initiates a call and waits for the receiver.
+  ACCEPTED: "Accepted", //Receiver accepts the incoming call, but media connection is not yet established.
+  JOINED: "Joined", //Receiver accepts the incoming call, but media connection is not yet established.
+  LEFT: "Left", //Receiver accepts the incoming call, but media connection is not yet established.
+  CONNECTED: "Connected", //Both participants have established the Agora media connection.
+  REJECTED: "Rejected", //Receiver explicitly declines the incoming call.
+  MISSED: "Missed", //Receiver does not answer within the ringing timeout.
+  CANCELLED: "Cancelled", //Caller cancels before the receiver accepts.
+  ENDED: "Ended", //Either participant ends an accepted or connected call.
+  BUSY: "Busy", //Receiver is already involved in another call.
+  FAILED: "Failed", //Call cannot be established or continued due to a technical failure.
+};
+
+export type CallHistory = {
+  id: string;
+  callId: string;
+  callerId: string;
+  channelName: string;
+  callType: CallType;
+  status: CallStatus;
+  acceptedAt: string | null;
+  connectedAt: string | null;
+  endedAt: string | null;
+  endedBy: string | null;
+  duration: number;
+  createdAt: string;
+  updatedAt: string;
+  caller: CallUser;
+  participants: CallParticipant[];
+};
+
+export type CallUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl: string | null;
+};
+
+export type CallParticipant = {
+  id: string;
+  role: CallParticipantRole;
+  status: CallParticipantStatus;
+  duration: number;
+  reason: string | null;
+  joinedAt: string | null;
+  leftAt: string | null;
+};

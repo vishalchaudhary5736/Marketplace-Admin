@@ -39,10 +39,17 @@ export const dashboardApi = baseApi.injectEndpoints({
         !error && result?.success ? ["CustomerList", "Customer"] : [],
     }),
 
-    customerDetails: builder.query<customerDetailResponse, { id: string }>({
+    customerDetails: builder.query<
+      customerDetailResponse,
+      { id: string; pageNo: number; pageLimit: number }
+    >({
       query: (params) => ({
         url: `admin/dashboard/customer/${params.id}`,
         method: "GET",
+        params: {
+          pageNo: params.pageNo,
+          pageLimit: params.pageLimit,
+        },
       }),
       providesTags: ["Customer"],
     }),

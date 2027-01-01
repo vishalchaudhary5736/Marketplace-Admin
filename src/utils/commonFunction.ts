@@ -126,3 +126,56 @@ export const formatLastSeen = (
     year: "numeric",
   })} at ${time}`;
 };
+
+export function formatCallDuration(duration: number): string {
+  const hours = Math.floor(duration / 3600);
+  const minutes = Math.floor((duration % 3600) / 60);
+  const seconds = duration % 60;
+
+  const pad = (value: number) => String(value).padStart(2, "0");
+
+  if (hours > 0) {
+    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  }
+
+  return `${pad(minutes)}:${pad(seconds)}`;
+}
+
+export function formatDateTime(
+  date?: string | Date | null,
+  timezone: boolean = false,
+): string {
+  if (!date) return "-";
+
+  const value = new Date(date);
+
+  if (Number.isNaN(value.getTime())) return "-";
+
+  return value.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    ...(timezone ? { timeZoneName: "short" } : {}),
+  });
+}
+
+export function formatDuration(duration: number): string {
+  const totalSeconds = Math.max(0, Math.floor(duration));
+
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}h ${minutes}m ${seconds}s`;
+  }
+
+  if (minutes > 0) {
+    return `${minutes}m ${seconds}s`;
+  }
+
+  return `${seconds}s`;
+}

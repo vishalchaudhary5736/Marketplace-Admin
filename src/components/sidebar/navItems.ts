@@ -32,6 +32,7 @@ export const navItems: NavItem[] = [
   { label: "Delivery partners", path: "/delivery-partners", icon: Truck },
   { label: "Vendors", path: "/vendors", icon: Store, badgeKey: "vendors" },
   { label: "Customers", path: "/customers", icon: Users },
+  { label: "Test Call", path: "/test-call", icon: Users },
   {
     label: "Messages",
     path: "/messages",

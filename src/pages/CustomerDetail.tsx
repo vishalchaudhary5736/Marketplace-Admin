@@ -8,15 +8,13 @@ import {
   type LucideIcon,
   Monitor,
   Dot,
-  CircleCheck,
-  Languages,
   Globe,
   Calendar,
   Clock,
   LogOut,
   Smartphone,
   Tablet,
-  Copy,
+  PhoneIncoming,
 } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import {
@@ -30,6 +28,8 @@ import {
   capitalizeFirstLetter,
   extractMonthYear,
   formatDate,
+  formatDateTime,
+  formatDuration,
   formatLastSeen,
   getFormattedYear,
   getLocalTime,
@@ -37,7 +37,15 @@ import {
 } from "../utils/commonFunction";
 import type { UserAddress } from "../types/auth";
 import toast from "react-hot-toast";
-import type { UserSessionType } from "../types/dashboard";
+import {
+  CallStatus,
+  CallStatusLable,
+  type UserSessionType,
+} from "../types/dashboard";
+import { useRef, useState } from "react";
+import { ModalBox } from "../components/ModalBox";
+import { TestCall, type TestCallRef } from "./TestCall";
+import { agoraService } from "../services/agora.service";
 
 type CustomerAnalyticsKeyType =
   | "totalSpent"
@@ -149,13 +157,17 @@ const CustomerAnalyticsIcon: Partial<
 };
 
 export function CustomerDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const callRef = useRef<TestCallRef>(null);
 
+  const { id } = useParams<{ id: string }>();
+  const [pageNo, setPageNo] = useState<number>(1);
+  const [pageLimit, setPageLimit] = useState<number>(3);
+  const [isOpen, setIsOpen] = useState<boolean>(false);
   const {
     data: customerDetails,
     isLoading,
     isError,
-  } = useCustomerDetailsQuery(id ? { id } : skipToken);
+  } = useCustomerDetailsQuery(id ? { id, pageNo, pageLimit } : skipToken);
 
   const [customerSignOut, { isLoading: isSignoutLoading }] =
     useCustomerSignOutMutation();
@@ -165,6 +177,13 @@ export function CustomerDetailPage() {
 
   const [revokeCustomerSession, { isLoading: isRevokeLoading }] =
     useRevokeCustomerSessionMutation();
+
+  const handleCloseModel = async () => {
+    await callRef.current?.disconnect();
+    await callRef.current?.updateStatus();
+    await agoraService.leaveCall();
+    setIsOpen(false);
+  };
 
   if (!id) {
     return <div>Invalid customer id.</div>;
@@ -228,6 +247,7 @@ export function CustomerDetailPage() {
     : customer?.firstName;
   const addresses = customerDetails?.data.addresses;
   const activeSessions = customerDetails?.data.activeSession;
+  const callHistory = customerDetails?.data.callHistory;
   return (
     <>
       {" "}
@@ -311,7 +331,10 @@ export function CustomerDetailPage() {
               Message
             </button>
 
-            <button className="rounded-lg border px-4 py-2 border-[#2A2F36]">
+            <button
+              className="cursor-pointer rounded-lg border px-4 py-2 border-[#2A2F36]"
+              onClick={() => setIsOpen(true)}
+            >
               Call
             </button>
           </div>
@@ -343,7 +366,7 @@ export function CustomerDetailPage() {
         <div className="flex w-full gap-4">
           <div className="flex-1 min-w-0 flex flex-col gap-6">
             <Card
-              title="Orders"
+              title="Recent Orders"
               action={
                 <Link to="#" className="text-[#C3D4FA] text-[14px]">
                   See all in Orders
@@ -395,11 +418,66 @@ export function CustomerDetailPage() {
                 <tfoot></tfoot>
               </table>
             </Card>
+            <Card
+              title="Recent call history"
+              action={
+                <Link to="#" className="text-[#C3D4FA] text-[14px]">
+                  See all call history
+                </Link>
+              }
+              className="text-2xl"
+            >
+              <div className="py-2 flex flex-col gap-4">
+                {callHistory && callHistory.length > 0 ? (
+                  callHistory.map((item) => (
+                    <div className="flex gap-3 items-center border-b border-line py-2">
+                      <div
+                        className={`p-2 items-center  rounded-lg ${item.participants[0].status === CallStatus.ENDED ? "bg-green-500/10 text-green-400" : "bg-red-500/10 text-red-400"}`}
+                      >
+                        <PhoneIncoming />
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <h3 className="font-medium text-[#E5E7EB] text-[18px]">
+                          {item.caller.lastName
+                            ? `${item.caller.firstName} ${item.caller.lastName}`
+                            : item.caller.firstName}
+                        </h3>
+                        <p className="text-sm text-[#A3ABB6]">
+                          {id !== item.participants[0].id
+                            ? "Incoming call"
+                            : "Outgoing call"}
+                        </p>
+                        <p className="mt-1 text-xs text-[#858B94]">
+                          {formatDateTime(item.createdAt)}
+                        </p>
+                      </div>
+                      <div
+                        className={`flex flex-col items-center ${item.participants[0].status === CallStatus.ENDED ? " text-green-400" : " text-red-400"}`}
+                      >
+                        <p className="text-sm">
+                          {CallStatusLable[item.participants[0].status]}
+                        </p>
+                        {item.participants[0].status === CallStatus.ENDED && (
+                          <p className="text-sm">
+                            {formatDuration(item.participants[0].duration)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-center">No Record</p>
+                )}
+              </div>
+            </Card>
             <Card title="Active sessions" className="text-2xl">
               <div className="flex flex-col gap-6">
                 {activeSessions && activeSessions.length > 0 ? (
                   activeSessions.map((item: UserSessionType) => (
-                    <div className="flex flex-col gap-4 rounded-xl border border-line p-4 transition-colors hover:bg-white/2">
+                    <div
+                      key={item.id}
+                      className="flex flex-col gap-4 rounded-xl border border-line p-4 transition-colors hover:bg-white/2"
+                    >
                       {/* Header */}
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
@@ -633,7 +711,13 @@ export function CustomerDetailPage() {
             {/* Address */}
             <Card
               title="Addresses"
-              action={<span className="text-sm">2 saved</span>}
+              action={
+                <span className="text-sm">
+                  {addresses && addresses.length > 0
+                    ? `${addresses.length} saved`
+                    : ""}
+                </span>
+              }
               className="text-2xl"
             >
               <div className=" flex flex-col gap-3 text-sm">
@@ -662,7 +746,7 @@ export function CustomerDetailPage() {
                     </div>
                   ))
                 ) : (
-                  <p>khk</p>
+                  <p className="text-center">No Record</p>
                 )}
               </div>
             </Card>
@@ -706,6 +790,16 @@ export function CustomerDetailPage() {
           </div>
         </div>
       </div>
+      {customer && (
+        <ModalBox
+          title={"Voice call testing"}
+          isOpen={isOpen}
+          onClose={handleCloseModel}
+          className="border border-line bg-[#181B20]"
+        >
+          <TestCall user={customer} ref={callRef} />
+        </ModalBox>
+      )}
     </>
   );
 }
